@@ -1,177 +1,108 @@
 package com.taskmanager.controller;
 
+import com.taskmanager.common.Result;
+import com.taskmanager.dto.TaskDTO;
+import com.taskmanager.dto.TaskStatsDTO;
 import com.taskmanager.entity.Task;
 import com.taskmanager.service.TaskService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/tasks")
 @CrossOrigin(origins = "http://localhost:3000")
 public class TaskController {
-    
-    @Autowired
-    private TaskService taskService;
-    
+
+    private static final Logger logger = LoggerFactory.getLogger(TaskController.class);
+
+    private final TaskService taskService;
+
+    public TaskController(TaskService taskService) {
+        this.taskService = taskService;
+    }
+
     @GetMapping
-    public ResponseEntity<List<Task>> getAllTasks() {
-        try {
-            List<Task> tasks = taskService.getAllTasks();
-            return ResponseEntity.ok(tasks);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<List<TaskDTO>>> getAllTasks() {
+        logger.debug("GET /api/tasks - Fetching all tasks");
+        List<TaskDTO> tasks = taskService.getAllTasks();
+        return Result.success(tasks).toResponseEntity();
     }
-    
+
     @GetMapping("/{id}")
-    public ResponseEntity<Task> getTaskById(@PathVariable Long id) {
-        try {
-            Task task = taskService.getTaskById(id).orElse(null);
-            if (task != null) {
-                return ResponseEntity.ok(task);
-            } else {
-                return ResponseEntity.notFound().build();
-            }
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<TaskDTO>> getTaskById(@PathVariable Long id) {
+        logger.debug("GET /api/tasks/{} - Fetching task by id", id);
+        TaskDTO task = taskService.getTaskById(id);
+        return Result.success(task).toResponseEntity();
     }
-    
+
     @PostMapping
-    public ResponseEntity<Task> createTask(@RequestBody Task task) {
-        try {
-            Task createdTask = taskService.createTask(task);
-            return ResponseEntity.status(HttpStatus.CREATED).body(createdTask);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<TaskDTO>> createTask(@Valid @RequestBody TaskDTO taskDTO) {
+        logger.debug("POST /api/tasks - Creating new task");
+        TaskDTO createdTask = taskService.createTask(taskDTO);
+        return Result.created(createdTask).toResponseEntity();
     }
-    
+
     @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(@PathVariable Long id, @RequestBody Task task) {
-        try {
-            Task updatedTask = taskService.updateTask(id, task);
-            if (updatedTask != null) {
-                return ResponseEntity.ok(updatedTask);
-            } else {
-                return ResponseEntity.notFound().build();
-            }
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<TaskDTO>> updateTask(
+            @PathVariable Long id,
+            @Valid @RequestBody TaskDTO taskDTO) {
+        logger.debug("PUT /api/tasks/{} - Updating task", id);
+        TaskDTO updatedTask = taskService.updateTask(id, taskDTO);
+        return Result.success(updatedTask).toResponseEntity();
     }
-    
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        try {
-            boolean deleted = taskService.deleteTask(id);
-            if (deleted) {
-                return ResponseEntity.noContent().build();
-            } else {
-                return ResponseEntity.notFound().build();
-            }
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<?> deleteTask(@PathVariable Long id) {
+        logger.debug("DELETE /api/tasks/{} - Deleting task", id);
+        taskService.deleteTask(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(Result.noContent());
     }
-    
+
     @GetMapping("/status/{status}")
-    public ResponseEntity<List<Task>> getTasksByStatus(@PathVariable Task.Status status) {
-        try {
-            List<Task> tasks = taskService.getTasksByStatus(status);
-            return ResponseEntity.ok(tasks);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<List<TaskDTO>>> getTasksByStatus(@PathVariable Task.Status status) {
+        logger.debug("GET /api/tasks/status/{} - Fetching tasks by status", status);
+        List<TaskDTO> tasks = taskService.getTasksByStatus(status);
+        return Result.success(tasks).toResponseEntity();
     }
-    
+
     @GetMapping("/priority/{priority}")
-    public ResponseEntity<List<Task>> getTasksByPriority(@PathVariable Task.Priority priority) {
-        try {
-            List<Task> tasks = taskService.getTasksByPriority(priority);
-            return ResponseEntity.ok(tasks);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<List<TaskDTO>>> getTasksByPriority(@PathVariable Task.Priority priority) {
+        logger.debug("GET /api/tasks/priority/{} - Fetching tasks by priority", priority);
+        List<TaskDTO> tasks = taskService.getTasksByPriority(priority);
+        return Result.success(tasks).toResponseEntity();
     }
-    
+
     @GetMapping("/overdue")
-    public ResponseEntity<List<Task>> getOverdueTasks() {
-        try {
-            List<Task> tasks = taskService.getOverdueTasks();
-            return ResponseEntity.ok(tasks);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<List<TaskDTO>>> getOverdueTasks() {
+        logger.debug("GET /api/tasks/overdue - Fetching overdue tasks");
+        List<TaskDTO> tasks = taskService.getOverdueTasks();
+        return Result.success(tasks).toResponseEntity();
     }
-    
+
     @GetMapping("/search")
-    public ResponseEntity<List<Task>> searchTasks(@RequestParam String keyword) {
-        try {
-            List<Task> tasks = taskService.searchTasks(keyword);
-            return ResponseEntity.ok(tasks);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<List<TaskDTO>>> searchTasks(@RequestParam String keyword) {
+        logger.debug("GET /api/tasks/search - Searching tasks with keyword: {}", keyword);
+        List<TaskDTO> tasks = taskService.searchTasks(keyword);
+        return Result.success(tasks).toResponseEntity();
     }
-    
+
     @PatchMapping("/{id}/complete")
-    public ResponseEntity<Task> completeTask(@PathVariable Long id) {
-        try {
-            Task task = taskService.completeTask(id);
-            if (task != null) {
-                return ResponseEntity.ok(task);
-            } else {
-                return ResponseEntity.notFound().build();
-            }
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<TaskDTO>> completeTask(@PathVariable Long id) {
+        logger.debug("PATCH /api/tasks/{}/complete - Completing task", id);
+        TaskDTO completedTask = taskService.completeTask(id);
+        return Result.success(completedTask).toResponseEntity();
     }
-    
-    @GetMapping("/due-today")
-    public ResponseEntity<List<Task>> getTasksDueToday() {
-        try {
-            List<Task> tasks = taskService.getTasksDueToday();
-            return ResponseEntity.ok(tasks);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
-    
+
     @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getTaskStats() {
-        try {
-            List<Task> allTasks = taskService.getAllTasks();
-            long totalTasks = allTasks.size();
-            long completedTasks = allTasks.stream()
-                .filter(task -> task.getStatus() == Task.Status.COMPLETED)
-                .count();
-            long pendingTasks = allTasks.stream()
-                .filter(task -> task.getStatus() == Task.Status.PENDING)
-                .count();
-            long inProgressTasks = allTasks.stream()
-                .filter(task -> task.getStatus() == Task.Status.IN_PROGRESS)
-                .count();
-            
-            Map<String, Object> stats = Map.of(
-                "totalTasks", totalTasks,
-                "completedTasks", completedTasks,
-                "pendingTasks", pendingTasks,
-                "inProgressTasks", inProgressTasks,
-                "completionRate", totalTasks > 0 ? (double) completedTasks / totalTasks * 100 : 0
-            );
-            
-            return ResponseEntity.ok(stats);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    public ResponseEntity<Result<TaskStatsDTO>> getTaskStats() {
+        logger.debug("GET /api/tasks/stats - Fetching task statistics");
+        TaskStatsDTO stats = taskService.getTaskStats();
+        return Result.success(stats).toResponseEntity();
     }
 }
