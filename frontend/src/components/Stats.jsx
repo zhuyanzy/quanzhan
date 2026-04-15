@@ -1,61 +1,43 @@
-import React, { useState, useEffect } from 'react'
-import axios from 'axios'
+import React from 'react'
+import { Card, CardBody } from './ui/Card'
+import { useTaskStats } from '../hooks/useTaskStats'
 
-const Stats = ({ tasks }) => {
-  const [stats, setStats] = useState({
-    totalTasks: 0,
-    completedTasks: 0,
-    pendingTasks: 0,
-    inProgressTasks: 0,
-    completionRate: 0
-  })
+const statItems = [
+  { label: 'Total Tasks', key: 'totalTasks', color: 'text-blue-600', bg: 'bg-blue-50' },
+  { label: 'Completed', key: 'completedTasks', color: 'text-green-600', bg: 'bg-green-50' },
+  { label: 'Pending', key: 'pendingTasks', color: 'text-yellow-600', bg: 'bg-yellow-50' },
+  { label: 'In Progress', key: 'inProgressTasks', color: 'text-blue-600', bg: 'bg-blue-50' },
+]
 
-  useEffect(() => {
-    calculateStats()
-  }, [tasks])
-
-  const calculateStats = () => {
-    const totalTasks = tasks.length
-    const completedTasks = tasks.filter(task => task.status === 'COMPLETED').length
-    const pendingTasks = tasks.filter(task => task.status === 'PENDING').length
-    const inProgressTasks = tasks.filter(task => task.status === 'IN_PROGRESS').length
-    const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
-
-    setStats({
-      totalTasks,
-      completedTasks,
-      pendingTasks,
-      inProgressTasks,
-      completionRate
-    })
-  }
+export const Stats = ({ tasks }) => {
+  const stats = useTaskStats(tasks)
 
   return (
-    <div className="stats-grid">
-      <div className="stat-card">
-        <h3>{stats.totalTasks}</h3>
-        <p>Total Tasks</p>
-      </div>
-      
-      <div className="stat-card">
-        <h3>{stats.completedTasks}</h3>
-        <p>Completed</p>
-      </div>
-      
-      <div className="stat-card">
-        <h3>{stats.pendingTasks}</h3>
-        <p>Pending</p>
-      </div>
-      
-      <div className="stat-card">
-        <h3>{stats.inProgressTasks}</h3>
-        <p>In Progress</p>
-      </div>
-      
-      <div className="stat-card">
-        <h3>{stats.completionRate}%</h3>
-        <p>Completion Rate</p>
-      </div>
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      {statItems.map(({ label, key, color, bg }) => (
+        <Card key={key} className={`${bg} border-none`}>
+          <CardBody className="text-center">
+            <p className={`text-3xl font-bold ${color}`}>
+              {stats[key]}
+            </p>
+            <p className="text-sm text-gray-600 mt-1">{label}</p>
+          </CardBody>
+        </Card>
+      ))}
+      <Card className="col-span-2 md:col-span-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white border-none">
+        <CardBody className="text-center">
+          <p className="text-2xl font-bold">
+            {stats.completionRate}%
+          </p>
+          <p className="text-sm opacity-90">Completion Rate</p>
+          <div className="w-full bg-white bg-opacity-30 rounded-full h-2 mt-3">
+            <div 
+              className="bg-white h-2 rounded-full transition-all duration-500"
+              style={{ width: `${stats.completionRate}%` }}
+            />
+          </div>
+        </CardBody>
+      </Card>
     </div>
   )
 }

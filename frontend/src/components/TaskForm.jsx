@@ -1,4 +1,9 @@
 import React, { useState, useEffect } from 'react'
+import { Input } from './ui/Input'
+import { Textarea } from './ui/Textarea'
+import { Select } from './ui/Select'
+import { Button } from './ui/Button'
+import { Modal } from './ui/Modal'
 
 const TaskForm = ({ task, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
@@ -17,6 +22,14 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
         priority: task.priority || 'MEDIUM',
         status: task.status || 'PENDING',
         dueDate: task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 16) : ''
+      })
+    } else {
+      setFormData({
+        title: '',
+        description: '',
+        priority: 'MEDIUM',
+        status: 'PENDING',
+        dueDate: ''
       })
     }
   }, [task])
@@ -43,7 +56,7 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
     }
 
     const success = await onSubmit(submitData)
-    if (success) {
+    if (success && !task) {
       setFormData({
         title: '',
         description: '',
@@ -55,91 +68,70 @@ const TaskForm = ({ task, onSubmit, onCancel }) => {
   }
 
   return (
-    <div className="modal">
-      <div className="modal-content">
-        <h2>{task ? 'Edit Task' : 'Create New Task'}</h2>
-        
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="title">Title *</label>
-            <input
-              type="text"
-              id="title"
-              name="title"
-              className="form-control"
-              value={formData.title}
-              onChange={handleChange}
-              placeholder="Enter task title"
-              required
-            />
-          </div>
+    <Modal 
+      isOpen={true} 
+      onClose={onCancel} 
+      title={task ? 'Edit Task' : 'Create New Task'}
+    >
+      <form onSubmit={handleSubmit}>
+        <Input
+          label="Title *"
+          name="title"
+          value={formData.title}
+          onChange={handleChange}
+          placeholder="Enter task title"
+          required
+        />
 
-          <div className="form-group">
-            <label htmlFor="description">Description</label>
-            <textarea
-              id="description"
-              name="description"
-              className="form-control"
-              value={formData.description}
-              onChange={handleChange}
-              placeholder="Enter task description"
-              rows="3"
-            />
-          </div>
+        <Textarea
+          label="Description"
+          name="description"
+          value={formData.description}
+          onChange={handleChange}
+          placeholder="Enter task description"
+          rows={3}
+        />
 
-          <div className="form-group">
-            <label htmlFor="priority">Priority</label>
-            <select
-              id="priority"
-              name="priority"
-              className="select-control"
-              value={formData.priority}
-              onChange={handleChange}
-            >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-            </select>
-          </div>
+        <Select
+          label="Priority"
+          name="priority"
+          value={formData.priority}
+          onChange={handleChange}
+        >
+          <option value="LOW">Low</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="HIGH">High</option>
+        </Select>
 
-          <div className="form-group">
-            <label htmlFor="status">Status</label>
-            <select
-              id="status"
-              name="status"
-              className="select-control"
-              value={formData.status}
-              onChange={handleChange}
-            >
-              <option value="PENDING">Pending</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="COMPLETED">Completed</option>
-            </select>
-          </div>
+        <Select
+          label="Status"
+          name="status"
+          value={formData.status}
+          onChange={handleChange}
+        >
+          <option value="PENDING">Pending</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="COMPLETED">Completed</option>
+        </Select>
 
-          <div className="form-group">
-            <label htmlFor="dueDate">Due Date</label>
-            <input
-              type="datetime-local"
-              id="dueDate"
-              name="dueDate"
-              className="form-control"
-              value={formData.dueDate}
-              onChange={handleChange}
-            />
-          </div>
+        <Input
+          label="Due Date"
+          type="datetime-local"
+          name="dueDate"
+          value={formData.dueDate}
+          onChange={handleChange}
+        />
 
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={onCancel}>
-              Cancel
-            </button>
-            <button type="submit" className="btn btn-primary">
-              {task ? 'Update' : 'Create'} Task
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex gap-3 justify-end mt-6">
+          <Button type="button" variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit">
+            {task ? 'Update' : 'Create'} Task
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

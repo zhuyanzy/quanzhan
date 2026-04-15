@@ -1,0 +1,12 @@
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\common\Result.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\config\DataInitializer.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\repository\TaskRepository.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\controller\TaskController.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\entity\Task.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\exception\ResourceNotFoundException.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\exception\BusinessException.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\service\TaskService.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\exception\GlobalExceptionHandler.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\service\impl\TaskServiceImpl.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\TaskManagerApplication.java
+C:\Users\Admin\Desktop\498doubao\quanzhan\backend\src\main\java\com\taskmanager\dto\TaskStatsDTO.java
