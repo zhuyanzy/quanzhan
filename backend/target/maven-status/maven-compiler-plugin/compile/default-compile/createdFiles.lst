@@ -1,0 +1,15 @@
+com\taskmanager\dto\TaskStatsDTO.class
+com\taskmanager\repository\TaskRepository.class
+com\taskmanager\service\impl\TaskServiceImpl.class
+com\taskmanager\exception\BusinessException.class
+com\taskmanager\controller\TaskController.class
+com\taskmanager\TaskManagerApplication.class
+com\taskmanager\dto\TaskDTO.class
+com\taskmanager\entity\Task.class
+com\taskmanager\config\DataInitializer.class
+com\taskmanager\common\Result.class
+com\taskmanager\exception\GlobalExceptionHandler.class
+com\taskmanager\service\TaskService.class
+com\taskmanager\exception\ResourceNotFoundException.class
+com\taskmanager\entity\Task$Priority.class
+com\taskmanager\entity\Task$Status.class

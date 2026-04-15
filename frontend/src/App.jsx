@@ -1,208 +1,182 @@
-import React, { useState, useEffect } from 'react'
-import axios from 'axios'
-import TaskCard from './components/TaskCard'
-import TaskForm from './components/TaskForm'
-import Stats from './components/Stats'
-
-const API_BASE_URL = 'http://localhost:8080/api/tasks'
+import React, { useState, useMemo, useCallback } from 'react';
+import { useTasks } from './hooks/useTasks';
+import { useTaskStats } from './hooks/useTaskStats';
+import { TaskCard, TaskForm, Stats, TaskFilters } from './components/business';
+import { Button } from './components/ui';
 
 function App() {
-  const [tasks, setTasks] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [showForm, setShowForm] = useState(false)
-  const [editingTask, setEditingTask] = useState(null)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [filterStatus, setFilterStatus] = useState('all')
+  const [showForm, setShowForm] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
 
-  useEffect(() => {
-    fetchTasks()
-  }, [])
+  const {
+    tasks,
+    loading,
+    error,
+    fetchTasks,
+    createTask,
+    updateTask,
+    deleteTask,
+    completeTask,
+    clearError,
+  } = useTasks();
 
-  const fetchTasks = async () => {
-    try {
-      setLoading(true)
-      const response = await axios.get(API_BASE_URL)
-      setTasks(response.data)
-      setError('')
-    } catch (err) {
-      setError('Failed to fetch tasks')
-      console.error('Error fetching tasks:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const { stats, loading: statsLoading, refreshStats } = useTaskStats();
 
-  const createTask = async (taskData) => {
-    try {
-      const response = await axios.post(API_BASE_URL, taskData)
-      setTasks([...tasks, response.data])
-      setShowForm(false)
-      setError('')
-      return true
-    } catch (err) {
-      setError('Failed to create task')
-      console.error('Error creating task:', err)
-      return false
-    }
-  }
+  const filteredTasks = useMemo(() => {
+    return tasks.filter((task) => {
+      const matchesSearch =
+        !searchTerm ||
+        task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (task.description &&
+          task.description.toLowerCase().includes(searchTerm.toLowerCase()));
+      const matchesStatus =
+        filterStatus === 'all' || task.status === filterStatus;
+      return matchesSearch && matchesStatus;
+    });
+  }, [tasks, searchTerm, filterStatus]);
 
-  const updateTask = async (id, taskData) => {
-    try {
-      const response = await axios.put(`${API_BASE_URL}/${id}`, taskData)
-      setTasks(tasks.map(task => task.id === id ? response.data : task))
-      setEditingTask(null)
-      setShowForm(false)
-      setError('')
-      return true
-    } catch (err) {
-      setError('Failed to update task')
-      console.error('Error updating task:', err)
-      return false
-    }
-  }
+  const handleEdit = useCallback((task) => {
+    setEditingTask(task);
+    setShowForm(true);
+  }, []);
 
-  const deleteTask = async (id) => {
-    try {
-      await axios.delete(`${API_BASE_URL}/${id}`)
-      setTasks(tasks.filter(task => task.id !== id))
-      setError('')
-    } catch (err) {
-      setError('Failed to delete task')
-      console.error('Error deleting task:', err)
-    }
-  }
+  const handleFormClose = useCallback(() => {
+    setShowForm(false);
+    setEditingTask(null);
+  }, []);
 
-  const completeTask = async (id) => {
-    try {
-      const response = await axios.patch(`${API_BASE_URL}/${id}/complete`)
-      setTasks(tasks.map(task => task.id === id ? response.data : task))
-      setError('')
-    } catch (err) {
-      setError('Failed to complete task')
-      console.error('Error completing task:', err)
-    }
-  }
+  const handleFormSubmit = useCallback(
+    async (taskData) => {
+      let result;
+      if (editingTask) {
+        result = await updateTask(editingTask.id, taskData);
+      } else {
+        result = await createTask(taskData);
+      }
+      if (result.success) {
+        refreshStats();
+      }
+      return result;
+    },
+    [editingTask, createTask, updateTask, refreshStats]
+  );
 
-  const handleEdit = (task) => {
-    setEditingTask(task)
-    setShowForm(true)
-  }
+  const handleDelete = useCallback(
+    async (id) => {
+      const result = await deleteTask(id);
+      if (result.success) {
+        refreshStats();
+      }
+    },
+    [deleteTask, refreshStats]
+  );
 
-  const handleFormSubmit = async (taskData) => {
-    if (editingTask) {
-      return await updateTask(editingTask.id, taskData)
-    } else {
-      return await createTask(taskData)
-    }
-  }
+  const handleComplete = useCallback(
+    async (id) => {
+      const result = await completeTask(id);
+      if (result.success) {
+        refreshStats();
+      }
+    },
+    [completeTask, refreshStats]
+  );
 
-  const handleFormCancel = () => {
-    setShowForm(false)
-    setEditingTask(null)
-  }
-
-  const filteredTasks = tasks.filter(task => {
-    const matchesSearch = task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         task.description.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesStatus = filterStatus === 'all' || task.status === filterStatus
-    return matchesSearch && matchesStatus
-  })
-
-  if (loading) {
-    return (
-      <div className="loading">
-        <h2>Loading tasks...</h2>
-      </div>
-    )
-  }
+  const handleRefresh = useCallback(() => {
+    fetchTasks();
+    refreshStats();
+  }, [fetchTasks, refreshStats]);
 
   return (
-    <div>
-      <header className="header">
-        <div className="container">
-          <h1>Task Manager</h1>
-          <p>Manage your tasks efficiently</p>
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 className="text-3xl font-bold mb-2">Task Manager</h1>
+          <p className="text-indigo-100">Manage your tasks efficiently</p>
         </div>
       </header>
 
-      <div className="container">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {error && (
-          <div className="error">
-            {error}
-            <button onClick={() => setError('')} style={{float: 'right', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer'}}>
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex justify-between items-center">
+            <span>{error}</span>
+            <button
+              onClick={clearError}
+              className="text-red-500 hover:text-red-700 font-bold"
+              aria-label="Dismiss error"
+            >
               ×
             </button>
           </div>
         )}
 
-        <Stats tasks={tasks} />
+        <Stats stats={stats} loading={statsLoading} />
 
-        <div className="controls">
-          <button 
-            className="btn btn-primary"
-            onClick={() => setShowForm(true)}
-          >
-            Add New Task
-          </button>
-          
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search tasks..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-          
-          <select 
-            className="select-control"
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            style={{width: '200px'}}
-          >
-            <option value="all">All Status</option>
-            <option value="PENDING">Pending</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="COMPLETED">Completed</option>
-          </select>
-          
-          <button 
-            className="btn btn-secondary"
-            onClick={fetchTasks}
-          >
-            Refresh
-          </button>
-        </div>
+        <TaskFilters
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          filterStatus={filterStatus}
+          onStatusChange={setFilterStatus}
+          onAddClick={() => setShowForm(true)}
+          onRefresh={handleRefresh}
+        />
 
-        <div className="tasks-grid">
-          {filteredTasks.map(task => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              onEdit={handleEdit}
-              onDelete={deleteTask}
-              onComplete={completeTask}
-            />
-          ))}
-        </div>
-
-        {filteredTasks.length === 0 && !loading && (
-          <div style={{textAlign: 'center', padding: '3rem', color: '#718096'}}>
-            <h3>No tasks found</h3>
-            <p>Try adjusting your search or create a new task</p>
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+            <p className="mt-2 text-gray-600">Loading tasks...</p>
+          </div>
+        ) : filteredTasks.length === 0 ? (
+          <div className="text-center py-12 bg-white rounded-lg shadow">
+            <svg
+              className="mx-auto h-12 w-12 text-gray-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+              />
+            </svg>
+            <h3 className="mt-2 text-sm font-medium text-gray-900">
+              No tasks found
+            </h3>
+            <p className="mt-1 text-sm text-gray-500">
+              Try adjusting your search or create a new task.
+            </p>
+            <div className="mt-6">
+              <Button variant="primary" onClick={() => setShowForm(true)}>
+                Create New Task
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onComplete={handleComplete}
+              />
+            ))}
           </div>
         )}
+      </main>
 
-        {showForm && (
-          <TaskForm
-            task={editingTask}
-            onSubmit={handleFormSubmit}
-            onCancel={handleFormCancel}
-          />
-        )}
-      </div>
+      <TaskForm
+        isOpen={showForm}
+        onClose={handleFormClose}
+        task={editingTask}
+        onSubmit={handleFormSubmit}
+      />
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
